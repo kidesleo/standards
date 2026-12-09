@@ -1,0 +1,23 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_size = 2
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Rust and Go follow rustfmt and gofmt, so the editor never fights the formatter.
+[*.{py,rs}]
+indent_size = 4
+
+[*.py]
+max_line_length = 120
+
+[{*.go,go.mod,Makefile}]
+indent_style = tab
+
+# Two trailing spaces are a hard line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false

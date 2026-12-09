@@ -1,0 +1,9 @@
+default: true
+MD013: false  # Line length: prose wraps in the editor, and long links and tables cannot wrap.
+MD033: false  # Inline HTML: needed for <details> and alignment GitHub Markdown lacks.
+MD041: false  # First-line heading: snippets and partials start mid-document.
+MD024:
+  siblings_only: true
+MD029:
+  style: ordered
+MD040: true

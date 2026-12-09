@@ -1,0 +1,58 @@
+_min_copier_version: "9.4"
+_subdirectory: template
+_answers_file: .copier-answers.yml
+
+type:
+  type: str
+  help: What kind of project is this?
+  choices:
+    Python (uv): python
+    TypeScript on Node: ts-node
+    React / Next.js app: nextjs
+    Cloudflare Worker: worker
+    Rust: rust
+    Go: go
+
+project_name:
+  type: str
+  help: Project name, as it appears in the README
+  default: "{{ _copier_conf.dst_path | basename }}"
+
+project_slug:
+  type: str
+  help: Package, module or crate name
+  default: "{{ project_name | lower | replace(' ', '-') }}"
+  validator: >-
+    {% if not (project_slug | regex_search('^[a-z][a-z0-9-]*$')) %}
+    Use lowercase letters, digits and dashes, starting with a letter.
+    {% endif %}
+
+description:
+  type: str
+  help: One sentence, what it is and what it is for
+  default: ""
+
+author:
+  type: str
+  help: Copyright holder for the license
+  default: kidesleo
+
+license:
+  type: str
+  help: License for the project
+  choices:
+    MIT: MIT
+    None, all rights reserved: none
+  default: MIT
+
+_preserve_symlinks: true
+
+_tasks:
+  - command: git init --quiet --initial-branch=main
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: mise trust --quiet
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: mise install
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: mise run setup
+    when: "{{ _copier_operation == 'copy' }}"

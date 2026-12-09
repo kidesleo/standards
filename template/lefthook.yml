@@ -1,0 +1,57 @@
+min_version: 2.0.0
+assert_lefthook_installed: true
+
+pre-commit:
+  piped: true
+  jobs:
+    # Typos runs alone first: run in parallel with the formatters, both rewrite
+    # the same file and one fix is lost.
+    - name: fix typos in staged files
+      run: mise x -- typos --write-changes {staged_files}
+      stage_fixed: true
+    - name: format staged files
+      group:
+        parallel: true
+        jobs:
+          - name: markdown
+            glob: "*.md"
+            run: mise x -- rumdl fmt {staged_files}
+            stage_fixed: true
+          - name: toml
+            glob: "*.toml"
+            run: RUST_LOG=warn mise x -- taplo fmt {staged_files}
+            stage_fixed: true
+          - name: shell
+            glob: "*.sh"
+            run: mise x -- shfmt --write {staged_files}
+            stage_fixed: true
+    - name: staged secrets
+      run: mise x -- gitleaks git --staged --redact --no-banner
+      fail_text: "AGENT: a secret is staged. Remove it from the file and from the index; never commit it. NEVER use --no-verify."
+    # The whole repo, not only staged files, so breakage in files you did not
+    # touch is caught. Typecheck and tests run here rather than at pre-push: a
+    # broken commit should not exist even locally.
+    - name: check
+      run: mise run check
+      fail_text: "AGENT: `mise run check` failed. Fix the reported findings (try `mise run fix` first) and commit again. NEVER use --no-verify."
+
+# Ticket prefix is optional: personal projects rarely have tickets.
+commit-msg:
+  jobs:
+    - name: conventional subject only
+      run: |
+        message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' -e '/^[[:space:]]*$/d' {1})
+        case "$message" in
+          "Merge "* | "Revert \""* | "fixup! "* | "squash! "*) exit 0 ;;
+        esac
+        if [ "$(printf '%s\n' "$message" | wc -l)" -ne 1 ]; then
+          echo "Commit message must be a subject line only, with no body or trailers."
+          exit 1
+        fi
+        types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+        if ! printf '%s\n' "$message" | grep -Eq "^(\[[A-Z][A-Z0-9]*-[0-9]+\] )?($types)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^ ]"; then
+          echo "Commit subject must read 'type(scope): summary', optionally prefixed with '[TEAM-123] '."
+          echo "Types: $types"
+          exit 1
+        fi
+      fail_text: "AGENT: reword the commit message to match; do not bypass the hook."

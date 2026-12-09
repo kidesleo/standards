@@ -1,0 +1,15 @@
+# {{ project_name }}
+{% if description %}
+{{ description }}
+{% endif %}
+## Quick start
+
+```bash
+mise install
+mise run setup
+mise run check
+```
+
+## License
+
+{% if license == 'MIT' %}MIT{% else %}No license, all rights reserved.{% endif %}

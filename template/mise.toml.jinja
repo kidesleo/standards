@@ -1,0 +1,57 @@
+[tools]
+actionlint = "1.7.12"
+ast-grep = "0.51.3"
+gitleaks = "8.30.1"
+lefthook = "2.3.2"
+rumdl = "0.4.0"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+taplo = "0.10.0"
+typos = "1.53.0"
+yamllint = "1.38.0"
+zizmor = "1.33.1"
+
+# The base linters have no `sources`: together they run in under a second, and
+# caching them would need globs that skip node_modules and friends. Slow
+# language tasks (typecheck, tests) declare `sources` so unchanged work is skipped.
+[tasks.check]
+depends = ["lint:*"]
+description = "Every lint, type and test gate; CI and the pre-commit hook run this"
+
+[tasks.fix]
+description = "Apply every safe automatic fix"
+run = [
+  "typos --write-changes",
+  "rumdl fmt .",
+  "RUST_LOG=warn taplo fmt",
+  "shfmt --write .",
+]
+
+[tasks.setup]
+description = "Install git hooks; run after every fresh clone"
+run = "lefthook install"
+
+[tasks."lint:secrets"]
+run = "gitleaks git --redact --no-banner"
+
+[tasks."lint:typos"]
+run = "typos"
+
+[tasks."lint:markdown"]
+run = "rumdl check ."
+
+[tasks."lint:yaml"]
+run = "yamllint --strict ."
+
+[tasks."lint:toml"]
+env = { RUST_LOG = "warn" }
+run = "taplo fmt --check"
+
+[tasks."lint:shell"]
+run = ["shfmt --diff .", "git ls-files -z '*.sh' | xargs -0r shellcheck"]
+
+[tasks."lint:workflows"]
+run = ["actionlint", "zizmor --offline .github"]
+
+[tasks."lint:ast-grep"]
+run = "ast-grep scan"
