@@ -56,3 +56,5 @@ _tasks:
     when: "{{ _copier_operation == 'copy' }}"
   - command: mise run setup
     when: "{{ _copier_operation == 'copy' }}"
+  - command: mise run fix
+    when: "{{ _copier_operation == 'copy' }}"

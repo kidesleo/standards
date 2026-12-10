@@ -4,8 +4,11 @@
 *.log
 .DS_Store
 .idea/
-{% if type == 'ts-node' %}node_modules/
+{% if type in ['ts-node', 'nextjs'] %}node_modules/
 coverage/
+{% endif %}{% if type == 'nextjs' %}.next/
+next-env.d.ts
+*.tsbuildinfo
 {% endif %}{% if type == 'python' %}.venv/
 __pycache__/
 .pytest_cache/
