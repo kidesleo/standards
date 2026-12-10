@@ -4,8 +4,12 @@
 *.log
 .DS_Store
 .idea/
-{% if type in ['ts-node', 'nextjs'] %}node_modules/
+{% if uses_node %}node_modules/
 coverage/
+{% endif %}{% if type == 'worker' %}.dev.vars*
+!.dev.vars.example
+.wrangler/
+worker-configuration.d.ts
 {% endif %}{% if type == 'nextjs' %}.next/
 next-env.d.ts
 *.tsbuildinfo

@@ -3,7 +3,7 @@ actionlint = "1.7.12"
 ast-grep = "0.51.3"
 gitleaks = "8.30.1"
 lefthook = "2.3.2"
-{% if type in ['ts-node', 'nextjs'] %}node = "24.24.0"
+{% if uses_node %}node = "24.24.0"
 pnpm = "12.28.0"
 {% endif %}rumdl = "0.4.0"
 shellcheck = "0.12.0"
@@ -19,7 +19,7 @@ zizmor = "1.33.1"
 # caching them would need globs that skip node_modules and friends. Slow
 # language tasks (typecheck, tests) declare `sources` so unchanged work is skipped.
 [tasks.check]
-depends = ["lint:*"{% if type in ['python', 'ts-node', 'nextjs'] %}, "test"{% endif %}]
+depends = ["lint:*"{% if type == 'python' or uses_node %}, "test"{% endif %}]
 description = "Every lint, type and test gate; CI and the pre-commit hook run this"
 
 [tasks.fix]
@@ -27,7 +27,7 @@ description = "Apply every safe automatic fix"
 run = [
 {% if type == 'python' %}  "uv run --locked ruff check --fix-only",
   "uv run --locked ruff format",
-{% endif %}{% if type in ['ts-node', 'nextjs'] %}  "pnpm exec oxlint --fix || true",
+{% endif %}{% if uses_node %}  "pnpm exec oxlint --fix || true",
   "pnpm exec oxfmt",
 {% endif %}  "typos --write-changes",
   "rumdl fmt .",
@@ -38,7 +38,7 @@ run = [
 [tasks.setup]
 description = "Install git hooks; run after every fresh clone"
 {% if type == 'python' %}run = ["uv sync", "lefthook install"]
-{% elif type in ['ts-node', 'nextjs'] %}run = ["pnpm install", "lefthook install"]
+{% elif uses_node %}run = ["pnpm install", "lefthook install"]
 {% else %}run = "lefthook install"
 {% endif %}
 [tasks."lint:secrets"]
@@ -97,7 +97,7 @@ sources = [
   "tests/**/*.py",
   "uv.lock",
 ]
-{% endif %}{% if type in ['ts-node', 'nextjs'] %}
+{% endif %}{% if uses_node %}
 [tasks.install]
 outputs = ["node_modules/.modules.yaml"]
 run = "pnpm install --frozen-lockfile"
@@ -112,7 +112,7 @@ depends = ["install"]
 run = "pnpm exec knip"
 
 [tasks."lint:oxlint"]
-depends = ["install"{% if type == 'nextjs' %}, "typegen"{% endif %}]
+depends = ["install"{% if type in ['nextjs', 'worker'] %}, "typegen"{% endif %}]
 outputs = { auto = true }
 run = "pnpm exec oxlint"
 sources = [
@@ -128,7 +128,13 @@ sources = [
 depends = ["install"]
 outputs = { auto = true }
 run = "pnpm exec vitest run"
-sources = ["*.ts", "package.json", "pnpm-lock.yaml", "src/**/*"]
+{% if type == 'worker' %}sources = [
+  "*.ts",
+  "package.json",
+  "pnpm-lock.yaml",
+  "src/**/*",
+  "wrangler.jsonc",
+]{% else %}sources = ["*.ts", "package.json", "pnpm-lock.yaml", "src/**/*"]{% endif %}
 {% endif %}{% if type == 'nextjs' %}
 
 [tasks.build]
@@ -142,4 +148,19 @@ run = "pnpm exec next dev"
 [tasks.typegen]
 depends = ["install"]
 run = "pnpm exec next typegen"
+{% endif %}{% if type == 'worker' %}
+
+[tasks.deploy]
+depends = ["install"]
+run = "pnpm exec wrangler deploy"
+
+[tasks.dev]
+depends = ["install"]
+run = "pnpm exec wrangler dev"
+
+[tasks.typegen]
+depends = ["install"]
+outputs = ["worker-configuration.d.ts"]
+run = "pnpm exec wrangler types"
+sources = ["wrangler.jsonc"]
 {% endif %}

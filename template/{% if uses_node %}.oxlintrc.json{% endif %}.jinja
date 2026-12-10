@@ -7,7 +7,7 @@
     "oxc",
     "import",
     "promise",
-{% if type == 'ts-node' %}    "vitest"
+{% if type in ['ts-node', 'worker'] %}    "vitest"
 {% endif %}{% if type == 'nextjs' %}    "vitest",
     "react",
     "jsx-a11y",
@@ -28,10 +28,12 @@
   "env": {
     "builtin": true,
 {% if type == 'nextjs' %}    "browser": true,
-{% endif %}    "node": true
-  },
+{% endif %}{% if type == 'worker' %}    "worker": true
+{% else %}    "node": true
+{% endif %}  },
 {% if type == 'ts-node' %}  "ignorePatterns": ["coverage/**", "dist/**"],
 {% endif %}{% if type == 'nextjs' %}  "ignorePatterns": [".next/**", "coverage/**", "next-env.d.ts"],
+{% endif %}{% if type == 'worker' %}  "ignorePatterns": ["coverage/**", "worker-configuration.d.ts"],
 {% endif %}  "rules": {
     "array-callback-return": [
       "error",

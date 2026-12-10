@@ -24,6 +24,7 @@
     "**/*.toml",
     "**/*.yaml",
     "**/*.yml",
-    "pnpm-lock.yaml"
+    "pnpm-lock.yaml"{% if type == 'worker' %},
+    "worker-configuration.d.ts"{% endif %}
   ]
 }

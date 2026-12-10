@@ -45,6 +45,11 @@ license:
     None, all rights reserved: none
   default: MIT
 
+uses_node:
+  type: bool
+  default: "{{ type in ['ts-node', 'nextjs', 'worker'] }}"
+  when: false
+
 _preserve_symlinks: true
 
 _tasks:
