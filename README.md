@@ -8,17 +8,27 @@ Status: experimental, being built.
 
 ## Quick start
 
+Install the `kstd` command once:
+
 ```bash
-uvx copier copy --trust gh:kidesleo/standards my-project
+uv tool install git+https://github.com/kidesleo/standards
 ```
 
-Copier asks for the project type (Python, TypeScript on Node, Next.js, Cloudflare Worker, Rust or Go) and a name, then writes the project into `my-project`.
+Start a project (types: `python`, `ts-node`, `nextjs`, `worker`, `rust`, `go`):
+
+```bash
+kstd new rust my-crate
+```
+
+Copier asks for a name and a few details, writes the project, installs its tools and hooks, and leaves it passing `mise run check`.
 
 To pull later rule changes into a project made from this template, run this inside it:
 
 ```bash
-uvx copier update --trust
+kstd update
 ```
+
+Both commands pass extra options to `copier copy` and `copier update`. Without `kstd`, the same works with `uvx copier copy --trust gh:kidesleo/standards my-project`.
 
 ## Usage
 

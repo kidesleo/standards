@@ -1,0 +1,14 @@
+[project]
+dependencies = ["copier==9.19.1", "typer>=0.20"]
+description = "Start and update projects from kidesleo's standards"
+license = "MIT"
+name = "kstd"
+requires-python = ">=3.13"
+version = "0.1.0"
+
+[project.scripts]
+kstd = "kstd.cli:app"
+
+[build-system]
+build-backend = "uv_build"
+requires = ["uv_build>=0.13,<0.14"]
