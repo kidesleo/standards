@@ -13,7 +13,12 @@ pre-commit:
       group:
         parallel: true
         jobs:
-          - name: markdown
+{% if type == 'python' %}          # One job, not two: ruff's fixer and formatter would race on the same file.
+          - name: python
+            glob: "*.py"
+            run: mise x -- uv run --locked ruff check --fix-only {staged_files} && mise x -- uv run --locked ruff format {staged_files}
+            stage_fixed: true
+{% endif %}          - name: markdown
             glob: "*.md"
             run: mise x -- rumdl fmt {staged_files}
             stage_fixed: true

@@ -8,20 +8,24 @@ shellcheck = "0.12.0"
 shfmt = "3.15.0"
 taplo = "0.10.0"
 typos = "1.53.0"
-yamllint = "1.38.0"
+{% if type == 'python' %}# uv owns the Python interpreter through .python-version; mise only pins uv.
+uv = "0.13.13"
+{% endif %}yamllint = "1.38.0"
 zizmor = "1.33.1"
 
 # The base linters have no `sources`: together they run in under a second, and
 # caching them would need globs that skip node_modules and friends. Slow
 # language tasks (typecheck, tests) declare `sources` so unchanged work is skipped.
 [tasks.check]
-depends = ["lint:*"]
+depends = ["lint:*"{% if type == 'python' %}, "test"{% endif %}]
 description = "Every lint, type and test gate; CI and the pre-commit hook run this"
 
 [tasks.fix]
 description = "Apply every safe automatic fix"
 run = [
-  "typos --write-changes",
+{% if type == 'python' %}  "uv run --locked ruff check --fix-only",
+  "uv run --locked ruff format",
+{% endif %}  "typos --write-changes",
   "rumdl fmt .",
   "RUST_LOG=warn taplo fmt",
   "shfmt --write .",
@@ -29,8 +33,9 @@ run = [
 
 [tasks.setup]
 description = "Install git hooks; run after every fresh clone"
-run = "lefthook install"
-
+{% if type == 'python' %}run = ["uv sync", "lefthook install"]
+{% else %}run = "lefthook install"
+{% endif %}
 [tasks."lint:secrets"]
 run = "gitleaks git --redact --no-banner"
 
@@ -55,3 +60,33 @@ run = ["actionlint", "zizmor --offline .github"]
 
 [tasks."lint:ast-grep"]
 run = "ast-grep scan"
+{% if type == 'python' %}
+[tasks."lint:ruff"]
+run = ["uv run --locked ruff format --check", "uv run --locked ruff check"]
+
+[tasks."lint:ty"]
+outputs = { auto = true }
+run = "uv run --locked ty check"
+sources = [
+  "*.py",
+  ".python-version",
+  "pyproject.toml",
+  "scripts/**/*.py",
+  "src/**/*.py",
+  "tests/**/*.py",
+  "uv.lock",
+]
+
+[tasks.test]
+outputs = { auto = true }
+run = "uv run --locked pytest"
+sources = [
+  "*.py",
+  ".python-version",
+  "pyproject.toml",
+  "scripts/**/*.py",
+  "src/**/*.py",
+  "tests/**/*.py",
+  "uv.lock",
+]
+{% endif %}

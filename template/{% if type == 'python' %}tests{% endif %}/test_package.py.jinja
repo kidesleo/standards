@@ -1,0 +1,6 @@
+import importlib
+
+
+def test_package_imports() -> None:
+    module = importlib.import_module("{{ project_slug | replace('-', '_') }}")
+    assert module.__name__ == "{{ project_slug | replace('-', '_') }}"

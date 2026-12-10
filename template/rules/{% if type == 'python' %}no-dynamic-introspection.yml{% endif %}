@@ -1,0 +1,11 @@
+# Here, not in ruff's banned-api, because ruff cannot see bare builtin calls.
+id: no-dynamic-introspection
+language: python
+severity: error
+message: "Use declared typed attributes, explicit protocols and explicit imports instead of runtime introspection."
+note: "Lift it with `# ast-grep-ignore: no-dynamic-introspection` on the line above, plus the reason."
+rule:
+  pattern: $BUILTIN($$$)
+constraints:
+  BUILTIN:
+    regex: ^(builtins\.)?(getattr|hasattr|delattr|globals|locals|compile|__import__)$
