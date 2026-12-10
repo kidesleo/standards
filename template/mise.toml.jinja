@@ -1,12 +1,15 @@
 [tools]
 actionlint = "1.7.12"
 ast-grep = "0.51.3"
-gitleaks = "8.30.1"
+{% if type == 'rust' %}cargo-deny = "0.22.3"
+"github:bnjbvr/cargo-machete" = "0.10.1"
+{% endif %}gitleaks = "8.30.1"
 lefthook = "2.3.2"
 {% if uses_node %}node = "24.24.0"
 pnpm = "12.28.0"
 {% endif %}rumdl = "0.4.0"
-shellcheck = "0.12.0"
+{% if type == 'rust' %}rust = { version = "1.100.1", components = "clippy,rustfmt" }
+{% endif %}shellcheck = "0.12.0"
 shfmt = "3.15.0"
 taplo = "0.10.0"
 typos = "1.53.0"
@@ -19,7 +22,7 @@ zizmor = "1.33.1"
 # caching them would need globs that skip node_modules and friends. Slow
 # language tasks (typecheck, tests) declare `sources` so unchanged work is skipped.
 [tasks.check]
-depends = ["lint:*"{% if type == 'python' or uses_node %}, "test"{% endif %}]
+depends = ["lint:*"{% if type in ['python', 'rust'] or uses_node %}, "test"{% endif %}]
 description = "Every lint, type and test gate; CI and the pre-commit hook run this"
 
 [tasks.fix]
@@ -29,6 +32,8 @@ run = [
   "uv run --locked ruff format",
 {% endif %}{% if uses_node %}  "pnpm exec oxlint --fix || true",
   "pnpm exec oxfmt",
+{% endif %}{% if type == 'rust' %}  "cargo clippy --fix --allow-dirty --allow-staged --all-targets",
+  "cargo fmt",
 {% endif %}  "typos --write-changes",
   "rumdl fmt .",
   "RUST_LOG=warn taplo fmt",
@@ -39,6 +44,7 @@ run = [
 description = "Install git hooks; run after every fresh clone"
 {% if type == 'python' %}run = ["uv sync", "lefthook install"]
 {% elif uses_node %}run = ["pnpm install", "lefthook install"]
+{% elif type == 'rust' %}run = ["cargo fetch", "lefthook install"]
 {% else %}run = "lefthook install"
 {% endif %}
 [tasks."lint:secrets"]
@@ -163,4 +169,42 @@ depends = ["install"]
 outputs = ["worker-configuration.d.ts"]
 run = "pnpm exec wrangler types"
 sources = ["wrangler.jsonc"]
+{% endif %}{% if type == 'rust' %}
+
+[tasks."lint:clippy"]
+outputs = { auto = true }
+run = "cargo clippy --all-targets --locked -- --deny warnings"
+sources = [
+  "Cargo.lock",
+  "Cargo.toml",
+  "benches/**/*.rs",
+  "build.rs",
+  "examples/**/*.rs",
+  "src/**/*.rs",
+  "tests/**/*.rs",
+]
+
+[tasks."lint:deny"]
+outputs = { auto = true }
+run = "cargo deny --locked check"
+sources = ["Cargo.lock", "Cargo.toml", "deny.toml"]
+
+[tasks."lint:machete"]
+run = "cargo machete"
+
+[tasks."lint:rustfmt"]
+run = "cargo fmt --check"
+
+[tasks.test]
+outputs = { auto = true }
+run = "cargo test --locked"
+sources = [
+  "Cargo.lock",
+  "Cargo.toml",
+  "benches/**/*.rs",
+  "build.rs",
+  "examples/**/*.rs",
+  "src/**/*.rs",
+  "tests/**/*.rs",
+]
 {% endif %}

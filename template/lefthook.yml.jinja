@@ -26,6 +26,10 @@ pre-commit:
             glob: "*.{json,jsonc,json5,css}"
             run: mise x -- pnpm exec oxfmt {staged_files}
             stage_fixed: true
+{% endif %}{% if type == 'rust' %}          - name: rust
+            glob: "*.rs"
+            run: mise x -- rustfmt {staged_files}
+            stage_fixed: true
 {% endif %}          - name: markdown
             glob: "*.md"
             run: mise x -- rumdl fmt {staged_files}
