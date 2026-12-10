@@ -18,6 +18,14 @@ pre-commit:
             glob: "*.py"
             run: mise x -- uv run --locked ruff check --fix-only {staged_files} && mise x -- uv run --locked ruff format {staged_files}
             stage_fixed: true
+{% endif %}{% if type == 'ts-node' %}          - name: typescript
+            glob: "*.{ts,tsx,mts,cts,js,mjs,cjs}"
+            run: mise x -- pnpm exec oxlint --fix {staged_files}; mise x -- pnpm exec oxfmt {staged_files}
+            stage_fixed: true
+          - name: json and css
+            glob: "*.{json,jsonc,json5,css}"
+            run: mise x -- pnpm exec oxfmt {staged_files}
+            stage_fixed: true
 {% endif %}          - name: markdown
             glob: "*.md"
             run: mise x -- rumdl fmt {staged_files}

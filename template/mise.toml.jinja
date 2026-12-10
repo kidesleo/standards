@@ -3,7 +3,9 @@ actionlint = "1.7.12"
 ast-grep = "0.51.3"
 gitleaks = "8.30.1"
 lefthook = "2.3.2"
-rumdl = "0.4.0"
+{% if type == 'ts-node' %}node = "24.24.0"
+pnpm = "12.28.0"
+{% endif %}rumdl = "0.4.0"
 shellcheck = "0.12.0"
 shfmt = "3.15.0"
 taplo = "0.10.0"
@@ -17,7 +19,7 @@ zizmor = "1.33.1"
 # caching them would need globs that skip node_modules and friends. Slow
 # language tasks (typecheck, tests) declare `sources` so unchanged work is skipped.
 [tasks.check]
-depends = ["lint:*"{% if type == 'python' %}, "test"{% endif %}]
+depends = ["lint:*"{% if type in ['python', 'ts-node'] %}, "test"{% endif %}]
 description = "Every lint, type and test gate; CI and the pre-commit hook run this"
 
 [tasks.fix]
@@ -25,15 +27,18 @@ description = "Apply every safe automatic fix"
 run = [
 {% if type == 'python' %}  "uv run --locked ruff check --fix-only",
   "uv run --locked ruff format",
+{% endif %}{% if type == 'ts-node' %}  "pnpm exec oxlint --fix || true",
+  "pnpm exec oxfmt",
 {% endif %}  "typos --write-changes",
   "rumdl fmt .",
   "RUST_LOG=warn taplo fmt",
-  "shfmt --write .",
+  "git ls-files -z '*.sh' | xargs -0r shfmt --write",
 ]
 
 [tasks.setup]
 description = "Install git hooks; run after every fresh clone"
 {% if type == 'python' %}run = ["uv sync", "lefthook install"]
+{% elif type == 'ts-node' %}run = ["pnpm install", "lefthook install"]
 {% else %}run = "lefthook install"
 {% endif %}
 [tasks."lint:secrets"]
@@ -53,7 +58,10 @@ env = { RUST_LOG = "warn" }
 run = "taplo fmt --check"
 
 [tasks."lint:shell"]
-run = ["shfmt --diff .", "git ls-files -z '*.sh' | xargs -0r shellcheck"]
+run = [
+  "git ls-files -z '*.sh' | xargs -0r shfmt --diff",
+  "git ls-files -z '*.sh' | xargs -0r shellcheck",
+]
 
 [tasks."lint:workflows"]
 run = ["actionlint", "zizmor --offline .github"]
@@ -89,4 +97,36 @@ sources = [
   "tests/**/*.py",
   "uv.lock",
 ]
+{% endif %}{% if type == 'ts-node' %}
+[tasks.install]
+outputs = ["node_modules/.modules.yaml"]
+run = "pnpm install --frozen-lockfile"
+sources = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
+
+[tasks."lint:format"]
+depends = ["install"]
+run = "pnpm exec oxfmt --check"
+
+[tasks."lint:knip"]
+depends = ["install"]
+run = "pnpm exec knip"
+
+[tasks."lint:oxlint"]
+depends = ["install"]
+outputs = { auto = true }
+run = "pnpm exec oxlint"
+sources = [
+  "*.ts",
+  ".oxlintrc.json",
+  "package.json",
+  "pnpm-lock.yaml",
+  "src/**/*",
+  "tsconfig.json",
+]
+
+[tasks.test]
+depends = ["install"]
+outputs = { auto = true }
+run = "pnpm exec vitest run"
+sources = ["*.ts", "package.json", "pnpm-lock.yaml", "src/**/*"]
 {% endif %}

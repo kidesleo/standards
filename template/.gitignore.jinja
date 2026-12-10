@@ -4,7 +4,9 @@
 *.log
 .DS_Store
 .idea/
-{% if type == 'python' %}.venv/
+{% if type == 'ts-node' %}node_modules/
+coverage/
+{% endif %}{% if type == 'python' %}.venv/
 __pycache__/
 .pytest_cache/
 .ruff_cache/

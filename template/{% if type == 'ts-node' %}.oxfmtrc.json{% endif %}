@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "quoteProps": "preserve",
+  "sortImports": {
+    "groups": [
+      ["side_effect", "side_effect_style"],
+      ["builtin", "type-builtin"],
+      ["external", "type-external"],
+      ["internal", "type-internal", "subpath", "type-subpath", "unknown"],
+      [
+        "parent",
+        "type-parent",
+        "sibling",
+        "type-sibling",
+        "index",
+        "type-index"
+      ]
+    ],
+    "newlinesBetween": true
+  },
+  "ignorePatterns": [
+    "**/*.md",
+    "**/*.toml",
+    "**/*.yaml",
+    "**/*.yml",
+    "pnpm-lock.yaml"
+  ]
+}
