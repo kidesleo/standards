@@ -1,0 +1,15 @@
+package greeting_test
+
+import (
+	"testing"
+
+	"{{ go_module }}/internal/greeting"
+)
+
+func TestGreet(t *testing.T) {
+	t.Parallel()
+
+	if got := greeting.Greet("Ada"); got != "Hello, Ada" {
+		t.Fatalf("Greet(%q) = %q, want %q", "Ada", got, "Hello, Ada")
+	}
+}

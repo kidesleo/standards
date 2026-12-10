@@ -4,7 +4,9 @@ ast-grep = "0.51.3"
 {% if type == 'rust' %}cargo-deny = "0.22.3"
 "github:bnjbvr/cargo-machete" = "0.10.1"
 {% endif %}gitleaks = "8.30.1"
-lefthook = "2.3.2"
+{% if type == 'go' %}go = "1.27.5"
+golangci-lint = "2.16.0"
+{% endif %}lefthook = "2.3.2"
 {% if uses_node %}node = "24.24.0"
 pnpm = "12.28.0"
 {% endif %}rumdl = "0.4.0"
@@ -22,7 +24,7 @@ zizmor = "1.33.1"
 # caching them would need globs that skip node_modules and friends. Slow
 # language tasks (typecheck, tests) declare `sources` so unchanged work is skipped.
 [tasks.check]
-depends = ["lint:*"{% if type in ['python', 'rust'] or uses_node %}, "test"{% endif %}]
+depends = ["lint:*", "test"]
 description = "Every lint, type and test gate; CI and the pre-commit hook run this"
 
 [tasks.fix]
@@ -34,6 +36,8 @@ run = [
   "pnpm exec oxfmt",
 {% endif %}{% if type == 'rust' %}  "cargo clippy --fix --allow-dirty --allow-staged --all-targets",
   "cargo fmt",
+{% endif %}{% if type == 'go' %}  "golangci-lint run --fix || true",
+  "golangci-lint fmt",
 {% endif %}  "typos --write-changes",
   "rumdl fmt .",
   "RUST_LOG=warn taplo fmt",
@@ -45,7 +49,7 @@ description = "Install git hooks; run after every fresh clone"
 {% if type == 'python' %}run = ["uv sync", "lefthook install"]
 {% elif uses_node %}run = ["pnpm install", "lefthook install"]
 {% elif type == 'rust' %}run = ["cargo fetch", "lefthook install"]
-{% else %}run = "lefthook install"
+{% elif type == 'go' %}run = ["go mod download", "lefthook install"]
 {% endif %}
 [tasks."lint:secrets"]
 run = "gitleaks git --redact --no-banner"
@@ -207,4 +211,18 @@ sources = [
   "src/**/*.rs",
   "tests/**/*.rs",
 ]
+{% endif %}{% if type == 'go' %}
+
+[tasks."lint:gofmt"]
+run = "golangci-lint fmt --diff"
+
+[tasks."lint:golangci"]
+outputs = { auto = true }
+run = "golangci-lint run"
+sources = [".golangci.yml", "**/*.go", "go.mod", "go.sum"]
+
+[tasks.test]
+outputs = { auto = true }
+run = "go test ./..."
+sources = ["**/*.go", "go.mod", "go.sum"]
 {% endif %}

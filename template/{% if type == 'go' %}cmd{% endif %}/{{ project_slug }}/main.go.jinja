@@ -1,0 +1,16 @@
+// Command {{ project_slug }} prints a greeting.
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"{{ go_module }}/internal/greeting"
+)
+
+func main() {
+	_, err := fmt.Fprintln(os.Stdout, greeting.Greet("world"))
+	if err != nil {
+		os.Exit(1)
+	}
+}

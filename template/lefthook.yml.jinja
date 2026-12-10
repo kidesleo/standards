@@ -30,6 +30,10 @@ pre-commit:
             glob: "*.rs"
             run: mise x -- rustfmt {staged_files}
             stage_fixed: true
+{% endif %}{% if type == 'go' %}          - name: go
+            glob: "*.go"
+            run: mise x -- golangci-lint fmt {staged_files}
+            stage_fixed: true
 {% endif %}          - name: markdown
             glob: "*.md"
             run: mise x -- rumdl fmt {staged_files}

@@ -27,6 +27,12 @@ project_slug:
     Use lowercase letters, digits and dashes, starting with a letter.
     {% endif %}
 
+go_module:
+  type: str
+  help: Go module path
+  default: "github.com/kidesleo/{{ project_slug }}"
+  when: "{{ type == 'go' }}"
+
 description:
   type: str
   help: One sentence, what it is and what it is for
