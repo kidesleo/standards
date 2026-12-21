@@ -2,7 +2,9 @@
 actionlint = "1.7.12"
 ast-grep = "0.51.3"
 {% if type == 'rust' %}cargo-deny = "0.22.3"
-"github:bnjbvr/cargo-machete" = "0.10.1"
+{% if release_targets %}cargo-zigbuild = "0.25.0"
+gh = "2.108.0"
+{% endif %}"github:bnjbvr/cargo-machete" = "0.10.1"
 {% endif %}gitleaks = "8.30.1"
 {% if type == 'go' %}go = "1.27.5"
 golangci-lint = "2.16.0"
@@ -10,7 +12,7 @@ golangci-lint = "2.16.0"
 {% if uses_node %}node = "24.24.0"
 pnpm = "12.28.0"
 {% endif %}rumdl = "0.4.0"
-{% if type == 'rust' %}rust = { version = "1.100.1", components = "clippy,rustfmt" }
+{% if type == 'rust' %}rust = { version = "1.100.1", components = "clippy,rustfmt"{% if release_targets %}, targets = "{{ release_targets | map('regex_replace', '\\..*$', '') | unique | join(',') }}"{% endif %} }
 {% endif %}shellcheck = "0.12.0"
 shfmt = "3.15.0"
 taplo = "0.10.0"
@@ -18,7 +20,8 @@ typos = "1.53.0"
 {% if type == 'python' %}# uv owns the Python interpreter through .python-version; mise only pins uv.
 uv = "0.13.13"
 {% endif %}yamllint = "1.38.0"
-zizmor = "1.33.1"
+{% if type == 'rust' and release_targets %}zig = "0.15.2"
+{% endif %}zizmor = "1.33.1"
 
 # The base linters have no `sources`: together they run in under a second, and
 # caching them would need globs that skip node_modules and friends. Slow
@@ -44,7 +47,15 @@ run = [
   "git ls-files -z '*.sh' | xargs -0r shfmt --write",
 ]
 
-[tasks.setup]
+{% if type == 'rust' and release_targets %}[tasks.release]
+description = "Tag origin/main as the next release; the release workflow builds and publishes it"
+run = "scripts/release-tag.sh"
+
+[tasks."release:build"]
+description = "Build every release target into dist/, as the release workflow does"
+run = "scripts/release-build.sh"
+
+{% endif %}[tasks.setup]
 description = "Install git hooks; run after every fresh clone"
 {% if type == 'python' %}run = ["uv sync", "lefthook install"]
 {% elif uses_node %}run = ["pnpm install", "lefthook install"]

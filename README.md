@@ -42,6 +42,22 @@ kstd update
 
 Extra options pass through to `copier copy` and `copier update`, for example `kstd new rust my-crate --defaults`.
 
+### Releases
+
+A `rust` project can publish its binary as a GitHub release. Turn it on by listing the Linux targets to build for:
+
+```bash
+kstd update --data 'release_targets=[aarch64-unknown-linux-gnu.2.39]'
+```
+
+The `.2.39` suffix pins the oldest glibc the binary runs on. Then, once a change is on `main`:
+
+```bash
+mise run release
+```
+
+It checks that CI passed on `origin/main`, then tags it as `vYYYY.MM.DD.N`. It uses the GitHub CLI, so run `gh auth login` once first. The release workflow repeats that check and also refuses commits that are not on `main`, so a tag pushed by hand by mistake is refused. It then builds each target with cargo-zigbuild and publishes `<binary>-<triple>` and its `.sha256`, where the triple is the target without its glibc suffix, such as `my-crate-aarch64-unknown-linux-gnu`. The build sets `RELEASE_VERSION` to the tag, so the code can read it with `option_env!`. `mise run release:build` builds the same files into `dist/` locally. Getting a release onto a machine is up to each project.
+
 ## Configuration
 
 | Name | Default | What it does |

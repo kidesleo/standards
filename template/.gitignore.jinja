@@ -19,5 +19,6 @@ __pycache__/
 .ruff_cache/
 dist/
 {% endif %}{% if type == 'rust' %}target/
-{% endif %}mise.local.toml
+{% if release_targets %}dist/
+{% endif %}{% endif %}mise.local.toml
 lefthook-local.yml

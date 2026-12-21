@@ -25,3 +25,6 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca  # v5.6.0
       # Exactly what the pre-commit hook runs, so CI never disagrees with it.
       - run: mise run check
+      # A toolchain bump that breaks the release build fails here, not on release day.
+      - if: hashFiles('scripts/release-build.sh') != ''
+        run: mise run release:build

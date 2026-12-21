@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# RELEASE_VERSION, when set, reaches the code through option_env!.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+binary={{ project_slug }}
+targets=({{ release_targets | join(' ') }})
+
+rm -rf dist
+mkdir dist
+for target in "${targets[@]}"; do
+  triple="${target%%.*}"
+  asset="$binary-$triple"
+  cargo zigbuild --release --locked --target "$target"
+  cp "target/$triple/release/$binary" "dist/$asset"
+  (cd dist && sha256sum "$asset" >"$asset.sha256")
+done

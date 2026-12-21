@@ -3,5 +3,6 @@
 - Setup: `mise install && mise run setup`.
 - `mise run check` must pass before you hand work back. `mise run fix` applies safe fixes.
 - Rules live in the tool configs (`mise.toml`, `lefthook.yml`, linter configs). Silence a finding only inline, naming the rule and a reason.
-- Commit subjects read `type(scope): summary`, with no body. Never use `--no-verify`.
+{% if type == 'rust' and release_targets %}- Releases: `mise run release` tags `origin/main` as `vYYYY.MM.DD.N` once its CI has passed (needs `gh auth login`), and `.github/workflows/release.yml` checks the same with `scripts/release-check.sh`, then builds each target into `<binary>-<triple>` (the target without its glibc suffix) with a `.sha256` and publishes the GitHub release. Never build or publish a release by hand. The build sets `RELEASE_VERSION` to the tag; read it with `option_env!("RELEASE_VERSION")`. Change the targets with `kstd update --data 'release_targets=[...]'`.
+{% endif %}- Commit subjects read `type(scope): summary`, with no body. Never use `--no-verify`.
 - These standards come from [kidesleo/standards](https://github.com/kidesleo/standards). Pull updates with `kstd update` (install: `uv tool install git+https://github.com/kidesleo/standards`).
